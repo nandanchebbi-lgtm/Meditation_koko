@@ -1,0 +1,84 @@
+/* ---- LAYOUT GRID ---- */
+.layout-grid {
+  display: grid;
+  grid-template-columns: 140px 1fr 140px;
+  height: 100vh;
+  width: 100vw;
+  background: #eef2f5;
+  align-items: center;
+  justify-items: center;
+}
+
+/* LEFT COLUMN */
+.left-column {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* CENTER COLUMN */
+.center-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+/* RIGHT COLUMN */
+.right-column {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ---- PANELS ---- */
+.panel-left,
+.panel-right {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ---- MODE BUTTONS ---- */
+.mode-button {
+  width: 90px;
+  height: 45px;
+  border-radius: 10px;
+  background: #fff;
+  border: 2px solid #bbb;
+  cursor: pointer;
+  font-size: 15px;
+  transition: 0.2s ease;
+}
+
+.mode-button:hover {
+  transform: scale(1.06);
+  border-color: #777;
+}
+
+.mode-button.active {
+  background: #f1f1f1;
+  border-color: #444;
+}
+
+/* ---- CONTROL BUTTONS ---- */
+.panel-btn {
+  width: 90px;
+  padding: 12px;
+  background: #fff;
+  border: 2px solid #bbb;
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.panel-btn:hover {
+  transform: scale(1.06);
+  border-color: #777;
+}
+
+.panel-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
