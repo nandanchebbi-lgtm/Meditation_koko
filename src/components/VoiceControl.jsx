@@ -56,9 +56,10 @@ function VoiceControl({ onStart, onStop, onReset, sessionEnded }, ref) {
     recognition.interimResults = false;
     recognition.lang = "en-US";
 
+    let restarting = false; // guard to prevent multiple restarts
+
     // result handler -> uses latest refs
     recognition.onresult = (event) => {
-      // Grab the most recent transcript
       const last = event.results[event.results.length - 1];
       const transcript = (last && last[0] && last[0].transcript) || "";
       const sanitized = transcript.trim().toLowerCase();
@@ -98,14 +99,16 @@ function VoiceControl({ onStart, onStop, onReset, sessionEnded }, ref) {
     // When recognition ends unexpectedly, restart only if mic should be on
     recognition.onend = () => {
       console.log("VoiceControl: recognition.onend fired. micEnabled=", micEnabledRef.current);
-      if (micEnabledRef.current) {
-        // short delay then restart
+      if (micEnabledRef.current && !restarting) {
+        restarting = true;
         setTimeout(() => {
           try {
             recognition.start();
             console.log("VoiceControl: recognition restarted after end.");
           } catch (err) {
             console.warn("VoiceControl: failed to restart recognition after end:", err);
+          } finally {
+            restarting = false;
           }
         }, 250);
       }
@@ -113,14 +116,17 @@ function VoiceControl({ onStart, onStop, onReset, sessionEnded }, ref) {
 
     recognition.onerror = (e) => {
       console.error("VoiceControl error event:", e);
-      // If not allowed, user denied — do not auto-restart
-      if (e && e.error === "not-allowed") {
-        console.warn("VoiceControl: permission denied (not-allowed).");
-        // ensure state reflects it
+
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        console.warn("VoiceControl: permission denied.");
         micEnabledRef.current = false;
         setMicEnabled(false);
-      } else if (micEnabledRef.current) {
-        // Try to recover from transient errors (no-speech etc.)
+        return;
+      }
+
+      // Handle transient errors gracefully
+      if (micEnabledRef.current && !restarting) {
+        restarting = true;
         setTimeout(() => {
           try {
             recognition.stop();
@@ -128,6 +134,8 @@ function VoiceControl({ onStart, onStop, onReset, sessionEnded }, ref) {
             console.log("VoiceControl: restarted after error.");
           } catch (err2) {
             console.warn("VoiceControl restart after error failed:", err2);
+          } finally {
+            restarting = false;
           }
         }, 300);
       }
@@ -142,14 +150,12 @@ function VoiceControl({ onStart, onStop, onReset, sessionEnded }, ref) {
         recognition.onend = null;
         recognition.onerror = null;
         recognition.stop();
-      } catch (e) {
-        // ignore
-      }
+      } catch (e) {}
       recognitionRef.current = null;
     };
   }, []); // run once on mount
 
-  // Enable mic: must call recognition.start() synchronously (in click handler) to satisfy browser gesture rules.
+  // Enable mic: must call recognition.start() synchronously (in click handler)
   const enableMic = () => {
     if (micEnabledRef.current) {
       console.log("VoiceControl: mic already enabled.");
@@ -163,27 +169,17 @@ function VoiceControl({ onStart, onStop, onReset, sessionEnded }, ref) {
     }
 
     try {
-      // Start recognition immediately — keep this synchronous to preserve the user gesture.
       recognition.start();
       micEnabledRef.current = true;
       setMicEnabled(true);
       console.log("%cVoiceControl: MIC ENABLED + LISTENING", "color: green");
-      return;
     } catch (startErr) {
       console.warn("VoiceControl: recognition.start() threw:", startErr);
 
-      // If start() throws (permission prompt required or other), try to prompt via getUserMedia,
-      // then attempt to start again (user might need to click again).
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        console.log("VoiceControl: attempting to prompt mic permission using getUserMedia()");
         navigator.mediaDevices
           .getUserMedia({ audio: true })
-          .then((stream) => {
-            // keep stream alive briefly so permission stays granted; we won't attach it, but we won't stop immediately
-            try {
-              // optional: do not stop stream immediately; let the browser keep permission
-              // If you want to release it: stream.getTracks().forEach(t => t.stop());
-            } catch (e) {}
+          .then(() => {
             try {
               recognition.start();
               micEnabledRef.current = true;
@@ -198,8 +194,6 @@ function VoiceControl({ onStart, onStop, onReset, sessionEnded }, ref) {
             micEnabledRef.current = false;
             setMicEnabled(false);
           });
-      } else {
-        console.error("VoiceControl: no navigator.mediaDevices.getUserMedia available");
       }
     }
   };
@@ -210,9 +204,7 @@ function VoiceControl({ onStart, onStop, onReset, sessionEnded }, ref) {
     if (!recognition) return;
     try {
       recognition.stop();
-    } catch (e) {
-      /* ignore */
-    }
+    } catch (e) {}
     micEnabledRef.current = false;
     setMicEnabled(false);
     console.log("VoiceControl: mic disabled.");
@@ -225,8 +217,7 @@ function VoiceControl({ onStart, onStop, onReset, sessionEnded }, ref) {
     isMicEnabled: () => micEnabledRef.current,
   }));
 
-  // This component is headless (no UI)
-  return null;
+  return null; // headless component
 }
 
 export default forwardRef(VoiceControl);
