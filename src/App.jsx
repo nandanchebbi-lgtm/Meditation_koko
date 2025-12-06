@@ -10,8 +10,7 @@ import BreathingFace from "./components/Face";
 import BreathingVoice from "./components/BreathingVoice";
 import Instructions from "./components/Instructions";
 import Panel from "./components/panel";
-
-import VoiceControl from "./components/VoiceControl"; // <— NEW
+import VoiceControl from "./components/VoiceControl";
 
 import "./components/panel.css";
 
@@ -31,12 +30,9 @@ export default function App() {
   const isBreathingRef = useRef(false);
   const introPlayedRef = useRef(false);
 
-  // NEW → VoiceControl reference
   const voiceRef = useRef(null);
 
-  // --------------------------
-  // AUDIO INIT
-  // --------------------------
+  // Load audio
   useEffect(() => {
     introRef.current = new Audio(IntroAudioPath);
     introRef.current.preload = "auto";
@@ -70,9 +66,6 @@ export default function App() {
     isBreathingRef.current = isBreathing;
   }, [isBreathing]);
 
-  // --------------------------
-  // BREATHING CONTROLS
-  // --------------------------
   const startBreathing = () => {
     if (!isBreathingRef.current) {
       setElapsedTime(0);
@@ -107,18 +100,14 @@ export default function App() {
     setElapsedTime(0);
   };
 
-  // --------------------------
-  // MIC BUTTON HANDLER
-  // --------------------------
+  // MIC BUTTON
   const handleMicEnable = () => {
     if (voiceRef.current) {
-      voiceRef.current.enableMic(); // <— FIXED!
+      console.log("MIC ENABLE BUTTON CLICKED");
+      voiceRef.current.enableMic();
     }
   };
 
-  // --------------------------
-  // ENGINE SELECTOR
-  // --------------------------
   const renderBreathingEngine = () => {
     switch (mode) {
       case "deep":
@@ -131,6 +120,7 @@ export default function App() {
             setPhase={setPhase}
           />
         );
+
       case "box":
         return (
           <BoxBreathingEngine
@@ -141,6 +131,7 @@ export default function App() {
             setPhase={setPhase}
           />
         );
+
       case "478":
         return (
           <FourSevenEightEngine
@@ -151,6 +142,7 @@ export default function App() {
             setPhase={setPhase}
           />
         );
+
       case "nadi":
         return (
           <NadiShodhanaEngine
@@ -161,26 +153,21 @@ export default function App() {
             setPhase={setPhase}
           />
         );
+
       default:
         return null;
     }
   };
 
-  // --------------------------
-  // RENDER
-  // --------------------------
   return (
     <div className="layout-grid">
-      {/* LEFT PANEL */}
       <div className="left-column">
         <Panel layout="left" mode={mode} selectMode={setMode} />
       </div>
 
-      {/* CENTER */}
       <div className="center-column">
         {renderBreathingEngine()}
 
-        {/* The breathing face */}
         <BreathingFace
           phase={phase}
           elapsedTime={elapsedTime}
@@ -190,7 +177,7 @@ export default function App() {
         <Instructions phase={phase} />
         <BreathingVoice phase={phase} />
 
-        {/* VoiceControl (hidden but active) */}
+        {/* Hidden controller for voice */}
         <VoiceControl
           ref={voiceRef}
           onStart={startBreathing}
@@ -200,7 +187,6 @@ export default function App() {
         />
       </div>
 
-      {/* RIGHT PANEL */}
       <div className="right-column">
         <Panel
           layout="right"
