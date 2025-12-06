@@ -1,3 +1,4 @@
+// App.jsx
 import React, { useState, useEffect, useRef } from "react";
 
 import DeepBreathingEngine from "./components/modes/DeepBreathingEngine";
@@ -10,6 +11,8 @@ import BreathingVoice from "./components/BreathingVoice";
 import Instructions from "./components/Instructions";
 import Panel from "./components/panel";
 
+import VoiceControl from "./components/VoiceControl"; // <— NEW
+
 import "./components/panel.css";
 
 const IntroAudioPath = "/opening_1.wav";
@@ -20,16 +23,16 @@ export default function App() {
   const [phase, setPhase] = useState("idle");
   const [elapsedTime, setElapsedTime] = useState(0);
   const [sessionEnded, setSessionEnded] = useState(false);
-  const [micEnabled, setMicEnabled] = useState(false);
   const [mode, setMode] = useState("deep");
 
   const introRef = useRef(null);
   const endRef = useRef(null);
-  const recognitionRef = useRef(null);
 
-  const micEnabledRef = useRef(false);
   const isBreathingRef = useRef(false);
   const introPlayedRef = useRef(false);
+
+  // NEW → VoiceControl reference
+  const voiceRef = useRef(null);
 
   // --------------------------
   // AUDIO INIT
@@ -40,15 +43,9 @@ export default function App() {
 
     endRef.current = new Audio(EndAudioPath);
     endRef.current.preload = "auto";
-
-    return () => {
-      if (recognitionRef.current) recognitionRef.current.stop();
-    };
   }, []);
 
-  // --------------------------
-  // PLAY INTRO FIRST TIME ONLY
-  // --------------------------
+  // Play intro on first user interaction
   useEffect(() => {
     const playIntroOnce = () => {
       if (introPlayedRef.current) return;
@@ -68,11 +65,6 @@ export default function App() {
       window.removeEventListener("touchstart", playIntroOnce);
     };
   }, []);
-
-  // Keep refs synced
-  useEffect(() => {
-    micEnabledRef.current = micEnabled;
-  }, [micEnabled]);
 
   useEffect(() => {
     isBreathingRef.current = isBreathing;
@@ -99,8 +91,6 @@ export default function App() {
     if (!isBreathingRef.current) return;
 
     setIsBreathing(false);
-
-    // IMPORTANT FIX
     setPhase("stopped");
     setSessionEnded(true);
 
@@ -118,48 +108,16 @@ export default function App() {
   };
 
   // --------------------------
-  // ENABLE MIC + VOICE COMMANDS
+  // MIC BUTTON HANDLER
   // --------------------------
-  const enableMic = async () => {
-    try {
-      if (micEnabledRef.current) return;
-      setMicEnabled(true);
-
-      await navigator.mediaDevices.getUserMedia({ audio: true });
-
-      const SpeechRecognition =
-        window.SpeechRecognition || window.webkitSpeechRecognition;
-
-      if (!SpeechRecognition) return;
-
-      const recognition = new SpeechRecognition();
-      recognition.lang = "en-US";
-      recognition.continuous = true;
-      recognition.interimResults = false;
-
-      recognition.onresult = (event) => {
-        const text = event.results[event.results.length - 1][0].transcript
-          .trim()
-          .toLowerCase();
-
-        if (text.includes("start")) startBreathing();
-        if (text.includes("stop")) stopBreathing();
-        if (text.includes("refresh") && sessionEnded) resetSession();
-      };
-
-      recognition.onend = () => {
-        if (micEnabledRef.current) recognition.start();
-      };
-
-      recognition.start();
-      recognitionRef.current = recognition;
-    } catch (err) {
-      console.error(err);
+  const handleMicEnable = () => {
+    if (voiceRef.current) {
+      voiceRef.current.enableMic(); // <— FIXED!
     }
   };
 
   // --------------------------
-  // BREATHING ENGINE SELECTION
+  // ENGINE SELECTOR
   // --------------------------
   const renderBreathingEngine = () => {
     switch (mode) {
@@ -209,7 +167,7 @@ export default function App() {
   };
 
   // --------------------------
-  // FINAL LAYOUT
+  // RENDER
   // --------------------------
   return (
     <div className="layout-grid">
@@ -222,6 +180,7 @@ export default function App() {
       <div className="center-column">
         {renderBreathingEngine()}
 
+        {/* The breathing face */}
         <BreathingFace
           phase={phase}
           elapsedTime={elapsedTime}
@@ -230,6 +189,15 @@ export default function App() {
 
         <Instructions phase={phase} />
         <BreathingVoice phase={phase} />
+
+        {/* VoiceControl (hidden but active) */}
+        <VoiceControl
+          ref={voiceRef}
+          onStart={startBreathing}
+          onStop={stopBreathing}
+          onReset={resetSession}
+          sessionEnded={sessionEnded}
+        />
       </div>
 
       {/* RIGHT PANEL */}
@@ -239,7 +207,7 @@ export default function App() {
           onStartBreathing={startBreathing}
           onStopBreathing={stopBreathing}
           onReset={resetSession}
-          onMicEnable={enableMic}
+          onMicEnable={handleMicEnable}
           isStopped={sessionEnded}
         />
       </div>
