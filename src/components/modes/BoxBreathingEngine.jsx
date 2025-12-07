@@ -22,10 +22,10 @@ export default function BoxBreathingEngine({ isBreathing, setElapsedTime, setPha
 
       const t = elapsedRef.current % CYCLE;
 
-      if (t < SEG) setPhase("inhale");
-      else if (t < SEG * 2) setPhase("hold");
-      else if (t < SEG * 3) setPhase("exhale");
-      else setPhase("hold");
+      if (t < SEG) setPhase("inhale-box");
+      else if (t < SEG * 2) setPhase("hold-box");
+      else if (t < SEG * 3) setPhase("exhale-box");
+      else setPhase("hold-box");
     }, 1000);
 
     return () => clearInterval(intervalRef.current);

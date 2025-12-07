@@ -10,7 +10,7 @@ export default function DeepBreathingEngine({ isBreathing, setElapsedTime, setPh
       return;
     }
 
-    const INHALE = 4; // seconds
+    const INHALE = 4;
     const HOLD = 4;
     const EXHALE = 6;
     const CYCLE = INHALE + HOLD + EXHALE;
@@ -24,9 +24,9 @@ export default function DeepBreathingEngine({ isBreathing, setElapsedTime, setPh
 
       const t = elapsedRef.current % CYCLE;
 
-      if (t < INHALE) setPhase("inhale");
-      else if (t < INHALE + HOLD) setPhase("hold");
-      else setPhase("exhale");
+      if (t < INHALE) setPhase("inhale-deep");
+      else if (t < INHALE + HOLD) setPhase("hold-deep");
+      else setPhase("exhale-deep");
     }, 1000);
 
     return () => clearInterval(intervalRef.current);

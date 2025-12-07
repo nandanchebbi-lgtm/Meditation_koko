@@ -26,13 +26,13 @@ export default function App() {
 
   const introRef = useRef(null);
   const endRef = useRef(null);
-
   const isBreathingRef = useRef(false);
   const introPlayedRef = useRef(false);
-
   const voiceRef = useRef(null);
 
-  // Load audio
+  // -----------------------------
+  // AUDIO LOADING
+  // -----------------------------
   useEffect(() => {
     introRef.current = new Audio(IntroAudioPath);
     introRef.current.preload = "auto";
@@ -41,7 +41,9 @@ export default function App() {
     endRef.current.preload = "auto";
   }, []);
 
-  // Play intro on first user interaction
+  // -----------------------------
+  // PLAY INTRO ON FIRST INTERACTION
+  // -----------------------------
   useEffect(() => {
     const playIntroOnce = () => {
       if (introPlayedRef.current) return;
@@ -62,10 +64,19 @@ export default function App() {
     };
   }, []);
 
+  // Keep ref updated
   useEffect(() => {
     isBreathingRef.current = isBreathing;
   }, [isBreathing]);
 
+  // Reset session on mode change
+  useEffect(() => {
+    resetSession();
+  }, [mode]);
+
+  // -----------------------------
+  // SESSION CONTROL
+  // -----------------------------
   const startBreathing = () => {
     if (!isBreathingRef.current) {
       setElapsedTime(0);
@@ -94,13 +105,15 @@ export default function App() {
   };
 
   const resetSession = () => {
-    setPhase("idle");
     setIsBreathing(false);
+    setPhase("idle");
     setSessionEnded(false);
     setElapsedTime(0);
   };
 
+  // -----------------------------
   // MIC BUTTON
+  // -----------------------------
   const handleMicEnable = () => {
     if (voiceRef.current) {
       console.log("MIC ENABLE BUTTON CLICKED");
@@ -108,57 +121,35 @@ export default function App() {
     }
   };
 
+  // -----------------------------
+  // RENDER BREATHING ENGINE
+  // -----------------------------
   const renderBreathingEngine = () => {
+    const props = {
+      isBreathing,
+      elapsedTime,
+      setElapsedTime,
+      stopBreathing,
+      setPhase,
+    };
+
     switch (mode) {
       case "deep":
-        return (
-          <DeepBreathingEngine
-            isBreathing={isBreathing}
-            elapsedTime={elapsedTime}
-            setElapsedTime={setElapsedTime}
-            stopBreathing={stopBreathing}
-            setPhase={setPhase}
-          />
-        );
-
+        return <DeepBreathingEngine {...props} />;
       case "box":
-        return (
-          <BoxBreathingEngine
-            isBreathing={isBreathing}
-            elapsedTime={elapsedTime}
-            setElapsedTime={setElapsedTime}
-            stopBreathing={stopBreathing}
-            setPhase={setPhase}
-          />
-        );
-
+        return <BoxBreathingEngine {...props} />;
       case "478":
-        return (
-          <FourSevenEightEngine
-            isBreathing={isBreathing}
-            elapsedTime={elapsedTime}
-            setElapsedTime={setElapsedTime}
-            stopBreathing={stopBreathing}
-            setPhase={setPhase}
-          />
-        );
-
+        return <FourSevenEightEngine {...props} />;
       case "nadi":
-        return (
-          <NadiShodhanaEngine
-            isBreathing={isBreathing}
-            elapsedTime={elapsedTime}
-            setElapsedTime={setElapsedTime}
-            stopBreathing={stopBreathing}
-            setPhase={setPhase}
-          />
-        );
-
+        return <NadiShodhanaEngine {...props} />;
       default:
         return null;
     }
   };
 
+  // -----------------------------
+  // JSX RETURN
+  // -----------------------------
   return (
     <div className="layout-grid">
       <div className="left-column">
@@ -166,18 +157,22 @@ export default function App() {
       </div>
 
       <div className="center-column">
-        {renderBreathingEngine()}
+        {/* Key ensures engine unmount/remount when mode changes */}
+        <div key={mode}>
+          {renderBreathingEngine()}
+        </div>
 
         <BreathingFace
           phase={phase}
           elapsedTime={elapsedTime}
           isStopped={sessionEnded}
+          mode={mode} // pass mode for Face instructions
         />
 
-        <Instructions phase={phase} />
-        <BreathingVoice phase={phase} />
+        {/* Pass mode for Instructions and Voice */}
+        <Instructions phase={phase} mode={mode} />
+        <BreathingVoice phase={phase} mode={mode} />
 
-        {/* Hidden controller for voice */}
         <VoiceControl
           ref={voiceRef}
           onStart={startBreathing}

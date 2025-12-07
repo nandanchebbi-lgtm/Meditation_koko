@@ -10,7 +10,7 @@ export default function FourSevenEightEngine({ isBreathing, setElapsedTime, setP
       return;
     }
 
-    const IN = 4; // seconds
+    const IN = 4;
     const HOLD = 7;
     const OUT = 8;
     const CYCLE = IN + HOLD + OUT;
@@ -24,9 +24,9 @@ export default function FourSevenEightEngine({ isBreathing, setElapsedTime, setP
 
       const t = elapsedRef.current % CYCLE;
 
-      if (t < IN) setPhase("inhale");
-      else if (t < IN + HOLD) setPhase("hold");
-      else setPhase("exhale");
+      if (t < IN) setPhase("inhale-478");
+      else if (t < IN + HOLD) setPhase("hold-478");
+      else setPhase("exhale-478");
     }, 1000);
 
     return () => clearInterval(intervalRef.current);
