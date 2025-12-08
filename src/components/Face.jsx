@@ -1,3 +1,4 @@
+// Face.jsx
 import React from "react";
 import "./face.css";
 
@@ -76,14 +77,16 @@ export default function BreathingFace({ phase, elapsedTime, isStopped, mode }) {
         return "Breathe In Left";
       case "hold-left":
         return "Hold Left";
-      case "exhale-right":
-        return "Breathe Out Right";
       case "inhale-right":
         return "Breathe In Right";
       case "hold-right":
         return "Hold Right";
+      case "hold": // fallback if side not included
+        return "Hold";
       case "exhale-left":
         return "Breathe Out Left";
+      case "exhale-right":
+        return "Breathe Out Right";
 
       default:
         return "";

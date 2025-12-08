@@ -1,3 +1,4 @@
+// Instructions.jsx
 import React from "react";
 
 /**
@@ -13,16 +14,14 @@ import React from "react";
 
 export default function Instructions({ phase, mode = "deep" }) {
   const getInstruction = () => {
-    // safety
+    // Safety check
     if (!phase || phase === "idle") return "Say 'Start' to begin";
 
-    // If engine emits mode-suffixed phases like "inhale-deep" or "exhale-478",
-    // prefer those. Otherwise use base phase + mode to construct text.
-    // Normalize to base and any side (left/right)
+    // Normalize phase and detect side (left/right)
     const p = String(phase);
     const side = p.includes("left") ? "left" : p.includes("right") ? "right" : null;
 
-    // basePhase: inhale / hold / exhale / stopped / idle / etc.
+    // Determine base phase
     const basePhase = (() => {
       if (p.startsWith("inhale")) return "inhale";
       if (p.startsWith("exhale")) return "exhale";
@@ -30,14 +29,14 @@ export default function Instructions({ phase, mode = "deep" }) {
       return p;
     })();
 
-    // Mode-specific labels
+    // Mode-specific instructions
     if (mode === "nadi") {
-      // Nadi: left / right variations are meaningful
+      // Nadi: left/right variations matter
       if (basePhase === "inhale") return side === "right" ? "Breathe In Right" : "Breathe In Left";
-      if (basePhase === "hold") return side === "right" ? "Hold Right" : "Hold Left";
+      if (basePhase === "hold") return side === "right" ? "Hold Right" : side === "left" ? "Hold Left" : "Hold"; // fallback
       if (basePhase === "exhale") return side === "right" ? "Breathe Out Right" : "Breathe Out Left";
     } else {
-      // Non-nadi modes: show mode-specific prefix
+      // Non-nadi modes: add mode-specific prefix
       const prefix = mode === "deep" ? "Deep" : mode === "box" ? "Box" : mode === "478" ? "4-7-8" : "";
 
       if (basePhase === "inhale") return prefix ? `${prefix} Inhale` : "Breathe In";
