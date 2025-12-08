@@ -1,4 +1,3 @@
-// App.jsx
 import React, { useState, useEffect, useRef } from "react";
 
 import DeepBreathingEngine from "./components/modes/DeepBreathingEngine";
@@ -26,31 +25,28 @@ export default function App() {
 
   const introRef = useRef(null);
   const endRef = useRef(null);
-  const isBreathingRef = useRef(false);
   const introPlayedRef = useRef(false);
+
   const voiceRef = useRef(null);
 
-  // -----------------------------
-  // AUDIO LOADING
-  // -----------------------------
+  // Load audio once
   useEffect(() => {
     introRef.current = new Audio(IntroAudioPath);
-    introRef.current.preload = "auto";
-
     endRef.current = new Audio(EndAudioPath);
-    endRef.current.preload = "auto";
   }, []);
 
-  // -----------------------------
-  // PLAY INTRO ON FIRST INTERACTION
-  // -----------------------------
+  // Play intro audio on first gesture
   useEffect(() => {
-    const playIntroOnce = () => {
+    const playIntroOnce = async () => {
       if (introPlayedRef.current) return;
       introPlayedRef.current = true;
 
-      introRef.current.currentTime = 0;
-      introRef.current.play().catch(() => {});
+      try {
+        await introRef.current?.play();
+        console.log("Intro audio played");
+      } catch (err) {
+        console.warn("Intro audio blocked by browser:", err);
+      }
     };
 
     window.addEventListener("click", playIntroOnce);
@@ -64,75 +60,36 @@ export default function App() {
     };
   }, []);
 
-  // Keep ref updated
-  useEffect(() => {
-    isBreathingRef.current = isBreathing;
-  }, [isBreathing]);
-
   // Reset session on mode change
-  useEffect(() => {
-    resetSession();
-  }, [mode]);
+  useEffect(() => resetSession(), [mode]);
 
-  // -----------------------------
-  // SESSION CONTROL
-  // -----------------------------
+  // Session functions
   const startBreathing = () => {
-    if (!isBreathingRef.current) {
-      setElapsedTime(0);
-      setIsBreathing(true);
-      setPhase("inhale");
-      setSessionEnded(false);
-
-      if (endRef.current) {
-        endRef.current.pause();
-        endRef.current.currentTime = 0;
-      }
-    }
+    setElapsedTime(0);
+    setIsBreathing(true);
+    setPhase("inhale");
+    setSessionEnded(false);
   };
 
   const stopBreathing = () => {
-    if (!isBreathingRef.current) return;
-
     setIsBreathing(false);
     setPhase("stopped");
     setSessionEnded(true);
 
     setTimeout(() => {
-      endRef.current.currentTime = 0;
-      endRef.current.play().catch(() => {});
+      endRef.current?.play().catch(() => {});
     }, 500);
   };
 
   const resetSession = () => {
     setIsBreathing(false);
     setPhase("idle");
-    setSessionEnded(false);
     setElapsedTime(0);
+    setSessionEnded(false);
   };
 
-  // -----------------------------
-  // MIC BUTTON
-  // -----------------------------
-  const handleMicEnable = () => {
-    if (voiceRef.current) {
-      console.log("MIC ENABLE BUTTON CLICKED");
-      voiceRef.current.enableMic();
-    }
-  };
-
-  // -----------------------------
-  // RENDER BREATHING ENGINE
-  // -----------------------------
   const renderBreathingEngine = () => {
-    const props = {
-      isBreathing,
-      elapsedTime,
-      setElapsedTime,
-      stopBreathing,
-      setPhase,
-    };
-
+    const props = { isBreathing, elapsedTime, setElapsedTime, stopBreathing, setPhase };
     switch (mode) {
       case "deep":
         return <DeepBreathingEngine {...props} />;
@@ -147,9 +104,6 @@ export default function App() {
     }
   };
 
-  // -----------------------------
-  // JSX RETURN
-  // -----------------------------
   return (
     <div className="layout-grid">
       <div className="left-column">
@@ -157,19 +111,9 @@ export default function App() {
       </div>
 
       <div className="center-column">
-        {/* Key ensures engine unmount/remount when mode changes */}
-        <div key={mode}>
-          {renderBreathingEngine()}
-        </div>
+        <div key={mode}>{renderBreathingEngine()}</div>
 
-        <BreathingFace
-          phase={phase}
-          elapsedTime={elapsedTime}
-          isStopped={sessionEnded}
-          mode={mode} // pass mode for Face instructions
-        />
-
-        {/* Pass mode for Instructions and Voice */}
+        <BreathingFace phase={phase} elapsedTime={elapsedTime} isStopped={sessionEnded} mode={mode} />
         <Instructions phase={phase} mode={mode} />
         <BreathingVoice phase={phase} mode={mode} />
 
@@ -178,7 +122,6 @@ export default function App() {
           onStart={startBreathing}
           onStop={stopBreathing}
           onReset={resetSession}
-          sessionEnded={sessionEnded}
         />
       </div>
 
@@ -188,8 +131,8 @@ export default function App() {
           onStartBreathing={startBreathing}
           onStopBreathing={stopBreathing}
           onReset={resetSession}
-          onMicEnable={handleMicEnable}
           isStopped={sessionEnded}
+          voiceRef={voiceRef} // Mic button control
         />
       </div>
     </div>

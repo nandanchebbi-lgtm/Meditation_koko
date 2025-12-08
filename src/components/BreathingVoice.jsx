@@ -1,78 +1,74 @@
 import { useEffect, useRef } from "react";
 
-export default function BreathingVoice({ phase }) {
-  const lastPhase = useRef(null);
+/**
+ * BreathingVoice.jsx
+ *
+ * Speaks short phase instructions using Web Speech API.
+ * Accepts:
+ *  - phase (string)
+ *  - mode (string)
+ *
+ * It normalizes the phase + mode to a single short instruction string,
+ * and tracks the last spoken instruction to avoid duplicates.
+ */
+
+export default function BreathingVoice({ phase, mode = "deep" }) {
+  const lastInstructionRef = useRef(null);
+
+  // helper: same normalization logic as Instructions.jsx (keeps them consistent)
+  const computeInstruction = (phaseVal, modeVal) => {
+    if (!phaseVal || phaseVal === "idle") return null;
+
+    const p = String(phaseVal);
+    const side = p.includes("left") ? "left" : p.includes("right") ? "right" : null;
+
+    const basePhase = (() => {
+      if (p.startsWith("inhale")) return "inhale";
+      if (p.startsWith("exhale")) return "exhale";
+      if (p.startsWith("hold")) return "hold";
+      return p;
+    })();
+
+    if (modeVal === "nadi") {
+      if (basePhase === "inhale") return side === "right" ? "Breathe In Right" : "Breathe In Left";
+      if (basePhase === "hold") return side === "right" ? "Hold Right" : "Hold Left";
+      if (basePhase === "exhale") return side === "right" ? "Breathe Out Right" : "Breathe Out Left";
+      return null;
+    } else {
+      const prefix = modeVal === "deep" ? "Deep" : modeVal === "box" ? "Box" : modeVal === "478" ? "4-7-8" : "";
+
+      if (basePhase === "inhale") return prefix ? `${prefix} Inhale` : "Breathe In";
+      if (basePhase === "hold") return prefix ? `${prefix} Hold` : "Hold";
+      if (basePhase === "exhale") return prefix ? `${prefix} Exhale` : "Breathe Out";
+      return null;
+    }
+  };
 
   useEffect(() => {
-    if (!phase || phase === lastPhase.current) return;
+    const instruction = computeInstruction(phase, mode);
 
+    if (!instruction) return;
+    if (instruction === lastInstructionRef.current) return;
+
+    // build utterance
     const utter = new SpeechSynthesisUtterance();
     utter.rate = 0.9;
     utter.pitch = 1;
     utter.volume = 1;
+    utter.text = instruction;
 
-    switch (phase) {
-      // Deep
-      case "inhale-deep":
-        utter.text = "Deep Inhale";
-        break;
-      case "hold-deep":
-        utter.text = "Hold Deep";
-        break;
-      case "exhale-deep":
-        utter.text = "Exhale Deep";
-        break;
+    // update last
+    lastInstructionRef.current = instruction;
 
-      // Box
-      case "inhale-box":
-        utter.text = "Box Inhale";
-        break;
-      case "hold-box":
-        utter.text = "Box Hold";
-        break;
-      case "exhale-box":
-        utter.text = "Box Exhale";
-        break;
-
-      // 4-7-8
-      case "inhale-478":
-        utter.text = "4-7-8 Inhale";
-        break;
-      case "hold-478":
-        utter.text = "4-7-8 Hold";
-        break;
-      case "exhale-478":
-        utter.text = "4-7-8 Exhale";
-        break;
-
-      // Nadi Shodhana
-      case "inhale-left":
-        utter.text = "Breathe In Left";
-        break;
-      case "hold-left":
-        utter.text = "Hold Left";
-        break;
-      case "exhale-right":
-        utter.text = "Breathe Out Right";
-        break;
-      case "inhale-right":
-        utter.text = "Breathe In Right";
-        break;
-      case "hold-right":
-        utter.text = "Hold Right";
-        break;
-      case "exhale-left":
-        utter.text = "Breathe Out Left";
-        break;
-
-      default:
-        return;
+    // cancel previous and speak
+    try {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+    } catch (e) {
+      // some browsers may throw if speech is not available; ignore
+      // console.warn("SpeechSynthesis error:", e);
     }
-
-    lastPhase.current = phase;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utter);
-  }, [phase]);
+  }, [phase, mode]);
 
   return null;
 }
