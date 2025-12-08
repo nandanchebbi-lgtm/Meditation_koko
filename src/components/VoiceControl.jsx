@@ -1,94 +1,133 @@
+// VoiceControl.jsx
 import React, { useEffect, useRef, useImperativeHandle, forwardRef } from "react";
 
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-export default forwardRef(function VoiceControl({ onStart, onStop, onReset }, ref) {
+const VoiceControl = forwardRef(function VoiceControl({ onStart, onStop, onReset, sessionEnded }, ref) {
   const recognitionRef = useRef(null);
   const micEnabledRef = useRef(false);
-  const recognitionRunningRef = useRef(false);
-  const userSpokeRef = useRef(false);
+  const restartingRef = useRef(false);
+
+  const onStartRef = useRef(onStart);
+  const onStopRef = useRef(onStop);
+  const onResetRef = useRef(onReset);
+  const sessionEndedRef = useRef(sessionEnded);
+
+  // Keep refs updated if props change
+  useEffect(() => { onStartRef.current = onStart; }, [onStart]);
+  useEffect(() => { onStopRef.current = onStop; }, [onStop]);
+  useEffect(() => { onResetRef.current = onReset; }, [onReset]);
+  useEffect(() => { sessionEndedRef.current = sessionEnded; }, [sessionEnded]);
 
   useEffect(() => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      console.error("SpeechRecognition not supported in this browser.");
+      console.warn("SpeechRecognition not supported in this browser.");
       return;
     }
 
     const recognition = new SpeechRecognition();
-    recognitionRef.current = recognition;
-
     recognition.continuous = true;
     recognition.interimResults = false;
     recognition.lang = "en-US";
 
+    // Handle speech results
     recognition.onresult = (event) => {
-      userSpokeRef.current = true;
+      const transcript = event.results[event.results.length - 1]?.[0]?.transcript?.toLowerCase().trim();
+      if (!transcript) return;
 
-      for (let i = 0; i < event.results.length; i++) {
-        const transcript = event.results[i][0]?.transcript?.toLowerCase().trim();
-        if (!transcript) continue;
+      console.log("VoiceControl heard:", transcript);
 
-        console.log("Voice heard:", transcript);
-
-        if (transcript.includes("start")) onStart?.();
-        if (transcript.includes("stop")) onStop?.();
-        if (transcript.includes("reset")) onReset?.();
+      if (transcript.includes("start")) onStartRef.current?.();
+      if (transcript.includes("stop")) onStopRef.current?.();
+      if ((transcript.includes("reset") || transcript.includes("refresh")) && sessionEndedRef.current) {
+        onResetRef.current?.();
       }
     };
 
+    // Handle errors
     recognition.onerror = (e) => {
-      recognitionRunningRef.current = false;
+      // Ignore 'no-speech' errors (normal when silent)
+      if (e.error === "no-speech") return;
 
-      if (e.error === "no-speech" && micEnabledRef.current && userSpokeRef.current) {
-        console.warn("No speech detected, restarting recognition...");
-        setTimeout(() => {
-          if (!recognitionRunningRef.current) {
-            try { recognition.start(); recognitionRunningRef.current = true; } catch {}
-          }
-        }, 500);
-      } else if (e.error !== "no-speech") {
-        console.warn("SpeechRecognition error:", e.error);
+      // Stop on permission errors
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        micEnabledRef.current = false;
+        console.warn("VoiceControl mic permission denied.");
+        return;
       }
-    };
 
-    recognition.onend = () => {
-      recognitionRunningRef.current = false;
-      if (micEnabledRef.current) {
+      console.error("VoiceControl error:", e);
+
+      // Attempt restart on other errors
+      if (micEnabledRef.current && !restartingRef.current) {
+        restartingRef.current = true;
         setTimeout(() => {
-          if (!recognitionRunningRef.current) {
-            try { recognition.start(); recognitionRunningRef.current = true; } catch {}
-          }
+          try { recognition.stop(); recognition.start(); } catch {}
+          restartingRef.current = false;
         }, 300);
       }
     };
-  }, [onStart, onStop, onReset]);
 
-  useImperativeHandle(ref, () => ({
-    enableMic: async () => {
-      console.log("MIC BUTTON CLICKED");
-
-      try {
-        await navigator.mediaDevices.getUserMedia({ audio: true });
-        micEnabledRef.current = true;
-
-        if (!recognitionRunningRef.current && recognitionRef.current) {
-          recognitionRef.current.start();
-          recognitionRunningRef.current = true;
-          console.log("Speech recognition started");
-        }
-      } catch (err) {
-        console.error("Mic permission denied:", err);
+    // Automatically restart recognition if it ends
+    recognition.onend = () => {
+      if (micEnabledRef.current && !restartingRef.current) {
+        restartingRef.current = true;
+        setTimeout(() => {
+          try { recognition.start(); console.log("VoiceControl: recognition restarted"); } catch {}
+          restartingRef.current = false;
+        }, 250);
       }
-    },
+    };
 
-    disableMic: () => {
-      micEnabledRef.current = false;
-      recognitionRunningRef.current = false;
-      try { recognitionRef.current?.stop(); console.log("Speech recognition stopped"); } catch {}
-    },
+    recognitionRef.current = recognition;
 
-    isMicEnabled: () => micEnabledRef.current,
+    // Clean up on unmount
+    return () => { 
+      try { recognition.stop(); } catch {}
+      recognitionRef.current = null;
+    };
+  }, []);
+
+  // Enable microphone
+  const enableMic = async () => {
+    if (micEnabledRef.current) return;
+    const recognition = recognitionRef.current;
+    if (!recognition) return;
+
+    try {
+      recognition.start();
+      micEnabledRef.current = true;
+      console.log("%cVoiceControl: MIC ENABLED + LISTENING", "color: green");
+    } catch (err) {
+      // Fallback using getUserMedia for permission prompt
+      if (navigator.mediaDevices?.getUserMedia) {
+        try {
+          await navigator.mediaDevices.getUserMedia({ audio: true });
+          recognition.start();
+          micEnabledRef.current = true;
+          console.log("%cVoiceControl: MIC ENABLED + LISTENING (after getUserMedia)", "color: green");
+        } catch (gerr) {
+          console.error("VoiceControl: mic permission denied:", gerr);
+          micEnabledRef.current = false;
+        }
+      }
+    }
+  };
+
+  // Disable microphone
+  const disableMic = () => {
+    try { recognitionRef.current?.stop(); } catch {}
+    micEnabledRef.current = false;
+    console.log("VoiceControl: MIC DISABLED");
+  };
+
+  // Expose methods to parent via ref
+  useImperativeHandle(ref, () => ({
+    enableMic,
+    disableMic,
+    isMicEnabled: () => micEnabledRef.current
   }));
 
   return null;
 });
+
+export default VoiceControl;
