@@ -1,4 +1,6 @@
-/* Container */
+/* ===============================
+   APP CONTAINER
+   =============================== */
 .app-container {
   display: flex;
   flex-direction: column;
@@ -6,79 +8,104 @@
   justify-content: center;
   width: 100vw;
   height: 100vh;
-  background: white;
+
+  background: linear-gradient(
+    135deg,
+    #fff4ec 0%,
+    #ffe6db 50%,
+    #ffdede 100%
+  );
 }
 
-/* Main horizontal layout */
+/* ===============================
+   MAIN LAYOUT
+   =============================== */
 .main-layout {
   display: flex;
-  flex-direction: row;
   justify-content: center;
   align-items: center;
+  gap: 100px;
   width: 100%;
   height: 100%;
-  gap: 100px; /* space between left, center, right */
-  box-sizing: border-box;
 }
 
-/* Center content */
+/* ===============================
+   CENTER CONTENT
+   =============================== */
 .center-content {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+
+  color: #5a3a2e;
+  font-weight: 500;
 }
 
-/* Panel layout */
+/* ===============================
+   PANELS ALIGNMENT (from Code 1)
+   =============================== */
 .panel-left,
 .panel-right {
   display: flex;
-  flex-direction: column;
-  gap: 20px;
-  align-items: center;
+  flex-direction: column; /* stack vertically */
+  gap: 20px;              /* space between buttons */
+  align-items: center;     /* center horizontally */
+  justify-content: flex-start; /* align to top like Code 1 */
 }
 
-/* Mode buttons */
+/* ===============================
+   MODE BUTTONS (Code 2 styles)
+   =============================== */
 .mode-button {
   width: 80px;
   height: 80px;
-  border-radius: 12px;
-  border: 2px solid #ccc;
-  background: white;
+  border-radius: 18px;
+
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid rgba(226, 91, 69, 0.25);
+
+  color: #6b3e32;
+  font-weight: 500;
+
   cursor: pointer;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  transition: all 0.2s ease;
+  transition: all 0.25s ease;
+
+  box-shadow: 0 8px 20px rgba(226, 91, 69, 0.12);
 }
 
 .mode-button:hover {
-  transform: scale(1.05);
-  border-color: #888;
+  transform: scale(1.06);
+  background: #fff1ea;
+  border-color: rgba(226, 91, 69, 0.45);
 }
 
 .mode-button.active {
-  border-color: #444;
-  background: #f0f0f0;
+  background: linear-gradient(135deg, #ffb4a2, #e25b45);
+  color: #fff;
+  border-color: #e25b45;
 }
 
-/* Control buttons */
+/* ===============================
+   PANEL BUTTONS (Code 2 styles)
+   =============================== */
 .panel-btn {
   width: 50px;
   height: 50px;
-  border-radius: 12px;
-  border: 2px solid #ccc;
-  background: white;
+  border-radius: 16px;
+
+  background: linear-gradient(135deg, #ffb4a2, #e25b45);
+  color: #fff;
+
+  border: none;
   cursor: pointer;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  transition: all 0.2s ease;
+  transition: all 0.25s ease;
+
+  box-shadow: 0 10px 24px rgba(226, 91, 69, 0.35);
 }
 
 .panel-btn:hover {
-  transform: scale(1.05);
-  border-color: #888;
+  transform: scale(1.08);
 }
 
 .panel-btn:disabled {
